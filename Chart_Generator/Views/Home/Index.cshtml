@@ -1,0 +1,133 @@
+﻿@{
+    ViewBag.Title = "Home Page";
+}
+<main class="d-flex gap-2 align-items-baseline">
+    <dl class="card p-2" style="width:30%;>
+        <dt><label for="chartType" class="fw-bold">Chart Type :</label></dt>
+        <dd>
+            <select id="chartType" class="form-select">
+                <optgroup label="Column & Bar">
+                    <option value="Column">Column</option>
+                    <option value="Bar">Bar</option>
+                    <option value="StackedColumn">Stacked Column</option>
+                    <option value="StackedBar">Stacked Bar</option>
+                </optgroup>
+                <optgroup label="Line & Area">
+                    <option value="Line">Line</option>
+                    <option value="Spline">Spline (Smooth Line)</option>
+                    <option value="StepLine">Step Line</option>
+                    <option value="Area">Area</option>
+                    <option value="SplineArea">Spline Area</option>
+                </optgroup>
+                <optgroup label="Circular & Funnel">
+                    <option value="Pie">Pie</option>
+                    <option value="Doughnut">Doughnut</option>
+                    <option value="Funnel">Funnel</option>
+                    <option value="Pyramid">Pyramid</option>
+                </optgroup>
+                <optgroup label="Point & Radial">
+                    <option value="Point">Point (Scatter)</option>
+                    <option value="Radar">Radar</option>
+                    <option value="Polar">Polar</option>
+                </optgroup>
+            </select>
+        </dd>
+        <dt><label for="chartLabel">Chart Title :</label></dt>
+        <dd><input name="chartTitle" id="chartTitle" class="form-control" /></dd>
+        <table class=" text-center table table-hover table-bordered">
+            <thead class="bg-info">
+                <tr>
+                    <td>xAxis</td>
+                    <td>yAxis</td>
+                    <td>Del</td>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr>
+                    <td class="text-center"><input type="text" name="xAxis[]"class="form-control m-1" /></td>
+                    <td class="text-center"><input type="number" name="yAxis[]"class="form-control m-1" /></td>
+                    <td class="text-center"><button type="button" class="btn btn-danger btn-sm deleteRowBtn"><i class="bi bi-trash"></i></button></td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="w-100 text-center">
+            <button type="button" class="btn btn-primary" style="width:49%"  id="addRowBtn"><span class="bi-plus "></span> Add Row</button>
+            <button type="button" class="btn btn-warning" style="width:49%" id="generateChartBtn">Generate</button>
+        </div>
+    </dl>
+    <div id="Chart" style="width:70%">
+        <div class="text-end mb-2">
+            <button type="button" id="downloadChartBtn" class="btn btn-primary btn-sm d-none">
+                <i class="bi bi-arrow-down"></i> Download Chart
+            </button>
+        </div>
+        <img id="chartResult" class="img-fluid d-none w-100" alt="Generated Chart" />
+    </div>
+    <script>
+        $(document).ready(function () {
+            $("#addRowBtn").on("click", function () {
+                const newRow = `
+                    <tr>
+                        <td><input type="text" name="xAxis[]" placeholder="Enter X value" class="form-control m-1" /></td>
+                        <td><input type="number" name="yAxis[]" placeholder="Enter Y value" class="form-control m-1" /></td>
+                        <td><button type="button" class="btn btn-danger btn-sm deleteRowBtn"><i class="bi bi-trash"></i></button></td>
+                    </tr>
+                `;
+                $("#tableBody").append(newRow);
+            });
+
+            $("#tableBody").on("click", ".deleteRowBtn", function () {
+                $(this).closest("tr").remove();
+            });
+
+            $("#generateChartBtn").on("click", function () {
+                let chartType = $("#chartType").val();
+                let chartTitle = $("#chartTitle").val().trim() || "";
+
+                let xAxisArray = $("input[name='xAxis[]']").map(function () {
+                    return $(this).val();
+                }).get();
+
+                let yAxisArray = $("input[name='yAxis[]']").map(function () {
+                    return parseFloat($(this).val()) || 0;
+                }).get();
+
+                $.ajax({
+                    url: '@Url.Action("GenerateChart", "Home")',
+                    type: 'POST',
+                    traditional: true, // Required for MVC array binding
+                    data: {
+                        chartType: chartType,
+                        xAxis: xAxisArray,
+                        yAxis: yAxisArray,
+                        chartTitle: chartTitle
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            $("#chartResult")
+                                .attr("src", "data:image/png;base64," + response.imageBase64)
+                                .removeClass("d-none");
+                            $("#downloadChartBtn").removeClass("d-none");
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        alert("Error generating chart: " + error);
+                    }
+                });
+            });
+            $("#downloadChartBtn").on("click", function () {
+                let imgSrc = $("#chartResult").attr("src");
+                if (!imgSrc) return;
+
+                let chartType = $("#chartType").val() || "Chart";
+                let link = document.createElement("a");
+                link.href = imgSrc;
+                link.download = chartType + "_Chart.png"; // e.g., "Column_Chart.png"
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+
+        });
+    </script>
+</main>
